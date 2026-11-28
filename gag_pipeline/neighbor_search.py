@@ -6,15 +6,11 @@ import numpy as np
 
 from .pdb_parser import Atom
 from .gag_detector import GAGMolecule
+from scipy.spatial import cKDTree
 
-try:
-    from scipy.spatial import cKDTree
-    _HAVE_SCIPY = True
-except ImportError:
-    _HAVE_SCIPY = False
-
+# Direct H-bond/salt-bridge range. Looser cutoffs such as 4.5 A are rejected on purpose
+# because they count non-specific van der Waals neighbours as interactions.
 DEFAULT_CUTOFF = 3.5
-ALLOWED_CUTOFFS = (3.2, 3.5)
 
 
 @dataclass
@@ -58,28 +54,15 @@ def calculate_contacts(
 
     contacts: List[AtomContact] = []
 
-    if _HAVE_SCIPY:
-        protein_tree = cKDTree(protein_coords)
-        gag_tree = cKDTree(gag_coords)
-
-        pairs = gag_tree.query_ball_tree(protein_tree, r=cutoff)
-        for gag_idx, protein_idx_list in enumerate(pairs):
-            g_atom = gag_atom_list[gag_idx]
-            for p_idx in protein_idx_list:
-                p_atom = protein_atoms[p_idx]
-                dist = float(np.linalg.norm(
-                    np.array(g_atom.coord) - np.array(p_atom.coord)
-                ))
-                contacts.append(_make_contact(g_atom, p_atom, dist))
-    else:
-        for g_atom in gag_atom_list:
-            g_xyz = np.array(g_atom.coord)
-            diffs = protein_coords - g_xyz
-            dists = np.sqrt((diffs ** 2).sum(axis=1))
-            within = np.where(dists <= cutoff)[0]
-            for p_idx in within:
-                p_atom = protein_atoms[p_idx]
-                contacts.append(_make_contact(g_atom, p_atom, float(dists[p_idx])))
+    protein_tree = cKDTree(protein_coords)
+    gag_tree = cKDTree(gag_coords)
+    pairs = gag_tree.query_ball_tree(protein_tree, r=cutoff)
+    for gag_idx, protein_idx_list in enumerate(pairs):
+        g_atom = gag_atom_list[gag_idx]
+        for p_idx in protein_idx_list:
+            p_atom = protein_atoms[p_idx]
+            dist = float(np.linalg.norm(np.array(g_atom.coord) - np.array(p_atom.coord)))
+            contacts.append(_make_contact(g_atom, p_atom, dist))
 
     contacts.sort(key=lambda c: (c.gag_chain_id, c.gag_res_seq, c.distance))
     return contacts

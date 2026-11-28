@@ -24,7 +24,6 @@ class Atom:
     temp_factor: float
     element: str
     record_type: str
-    raw_line: str = field(repr=False, default="")
 
     @property
     def coord(self):
@@ -77,7 +76,6 @@ class ParsedStructure:
     hetatm_atoms: List[Atom]
     water_atoms: List[Atom]
     ligand_atoms: List[Atom]
-    gag_atoms: List[Atom]
     chains_present: List[str]
     links: List[Link]
     dbrefs: List[DbRef] = field(default_factory=list)
@@ -125,7 +123,6 @@ def _parse_atom_line(line: str) -> Optional[Atom]:
         temp_factor=temp_factor,
         element=element,
         record_type=record_type,
-        raw_line=line.rstrip("\n"),
     )
 
 
@@ -248,7 +245,6 @@ def parse_pdb(filepath: str) -> ParsedStructure:
         hetatm_atoms=hetatm_atoms,
         water_atoms=water_atoms,
         ligand_atoms=ligand_atoms,
-        gag_atoms=[],
         chains_present=chains_present,
         links=links,
         dbrefs=dbrefs,

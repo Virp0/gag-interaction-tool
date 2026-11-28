@@ -11,7 +11,7 @@ from typing import Dict, List, Set, Tuple
 from flask import (Flask, abort, render_template, request, redirect, url_for,
                    send_file, send_from_directory)
 
-from .. import residue_contacts as residue_contacts_mod
+from .. import residue_contacts
 from .. import (plip_check, bio_component_selector, consensus_analysis, msa_consensus, motif_analysis, motif_extra, pdb_parser, sequence_input)
 from ..main import run_pipeline
 from ..pdb_downloader import DownloadError
@@ -78,10 +78,10 @@ def build_structure_view(result: dict) -> dict:
     structure = pdb_parser.parse_pdb(result["structure_path"])
     chains = bio_component_selector.select_relevant_chains(structure.protein_atoms, result["gag_molecules"])
     atoms = bio_component_selector.filter_atoms_to_chains(structure.protein_atoms, chains)
-    runs = motif_analysis._chain_runs(atoms)
+    runs = motif_analysis.chain_runs(atoms)
 
     contact = {(k[0], k[1]) for k in {rc_key(rc) for rc in result["residue_contacts"]}}
-    unit_prot, unit_gag = residue_contacts_mod.pick_functional_unit(result["residue_contacts"])
+    unit_prot, unit_gag = residue_contacts.pick_functional_unit(result["residue_contacts"])
     unit_contact = {(rc.protein_chain_id, rc.protein_res_seq) for rc in result["residue_contacts"]
                     if rc.protein_chain_id == unit_prot and rc.gag_chain_id == unit_gag}
     motif_groups = []

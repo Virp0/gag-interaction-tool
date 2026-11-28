@@ -39,24 +39,9 @@ _SYNTHETIC_HEPARIN_ANALOG_CODES = {
 UNAMBIGUOUS_GAG_CODES = _NATURAL_GAG_CODES | _SYNTHETIC_HEPARIN_ANALOG_CODES
 
 
-AMBIGUOUS_SUGAR_CODES = {
-    "NAG",
-
-    "NGA",
-
-    "GAL",
-    "GLC",
-    "BGC",
-    "MAN",
-
-    "FUC",
-    "SIA",
-    "XYS",
-
-}
-
-
-GAG_RESIDUE_CODES = UNAMBIGUOUS_GAG_CODES | AMBIGUOUS_SUGAR_CODES
+# Common in N-/O-glycans as well as GAGs, so these only count as GAG when linked to a
+# confirmed GAG residue (see detect_gag_molecules); otherwise antibody N-glycans would be flagged.
+AMBIGUOUS_SUGAR_CODES = {"NAG", "NGA", "GAL", "GLC", "BGC", "MAN", "FUC", "SIA", "XYS"}
 
 
 @dataclass
@@ -189,12 +174,3 @@ def detect_gag_molecules(
 
     gag_molecules.sort(key=lambda g: (g.chain_id, g.res_seq))
     return gag_molecules, classification_log, ambiguous_residue_report
-
-
-def group_gag_chains(gag_molecules: List[GAGMolecule]) -> Dict[str, List[GAGMolecule]]:
-    chains: Dict[str, List[GAGMolecule]] = {}
-    for g in gag_molecules:
-        chains.setdefault(g.chain_id, []).append(g)
-    for chain_id in chains:
-        chains[chain_id].sort(key=lambda g: g.res_seq)
-    return chains

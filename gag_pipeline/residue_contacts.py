@@ -60,11 +60,7 @@ def build_local_interaction_region(
     residue_contacts: List[ResidueContact],
 ) -> List[Atom]:
     interacting_keys = unique_interacting_protein_residues(residue_contacts)
-    region_atoms: List[Atom] = [
-        a for a in protein_atoms if a.res_key in {
-            (c, s, i, n) for (c, s, i, n) in interacting_keys
-        }
-    ]
+    region_atoms: List[Atom] = [a for a in protein_atoms if a.res_key in interacting_keys]
 
     gag_keys = {
         (rc.gag_chain_id, rc.gag_res_seq, rc.gag_res_name) for rc in residue_contacts

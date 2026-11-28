@@ -5,12 +5,7 @@ import numpy as np
 
 from .pdb_parser import Atom
 from .gag_detector import GAGMolecule
-
-try:
-    from scipy.spatial import cKDTree
-    _HAVE_SCIPY = True
-except ImportError:
-    _HAVE_SCIPY = False
+from scipy.spatial import cKDTree
 
 
 def select_relevant_chains(
@@ -33,22 +28,8 @@ def select_relevant_chains(
 
     protein_coords = np.array([a.coord for a in protein_atoms], dtype=float)
 
-    relevant_chains: Set[str] = set()
-
-    if _HAVE_SCIPY:
-        tree = cKDTree(gag_coords)
-        dists, _ = tree.query(protein_coords, k=1)
-        for atom, dist in zip(protein_atoms, dists):
-            if dist <= proximity_cutoff:
-                relevant_chains.add(atom.chain_id)
-    else:
-        for atom in protein_atoms:
-            diffs = gag_coords - np.array(atom.coord)
-            min_dist = np.sqrt((diffs ** 2).sum(axis=1)).min()
-            if min_dist <= proximity_cutoff:
-                relevant_chains.add(atom.chain_id)
-
-    return relevant_chains
+    dists, _ = cKDTree(gag_coords).query(protein_coords, k=1)
+    return {atom.chain_id for atom, dist in zip(protein_atoms, dists) if dist <= proximity_cutoff}
 
 
 def filter_atoms_to_chains(atoms: List[Atom], chain_ids: Set[str]) -> List[Atom]:

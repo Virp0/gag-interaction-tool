@@ -194,7 +194,7 @@ def test_insertion_code_residues_stay_in_the_sequence_scan(tmp_path):
              + residue(20, "ARG", "A", 51, 8, 0, 0, icode="A") + residue(30, "LYS", "A", 52, 12, 0, 0)
              + residue(40, "ALA", "A", 53, 16, 0, 0))
     path = write(tmp_path, lines)
-    runs = motif_analysis._chain_runs(pdb_parser.parse_pdb(path).protein_atoms)["A"]
+    runs = motif_analysis.chain_runs(pdb_parser.parse_pdb(path).protein_atoms)["A"]
     assert len(runs) == 1 and "".join(r[2] for r in runs[0]) == "AKRKA"
 
 
@@ -270,3 +270,13 @@ def test_vwf_heparin_peptide_is_found_by_clusters_not_strict_patterns():
     assert res["cardin_weintraub"] == []
     assert res["vwf"] == []
     assert len(res["clusters"]) == 1
+
+
+def test_failed_ccd_lookup_is_not_cached(tmp_path):
+    from gag_pipeline import ccd_lookup
+    cache = str(tmp_path / "ccd.json")
+    first = ccd_lookup.classify_codes({"ZZZ"}, fetch_fn=lambda c: None, cache_path=cache)
+    assert first[2]["ZZZ"]["tier"] == "lookup_failed"
+    info = ccd_lookup.ChemCompInfo("ZZZ", "D-saccharide", "2-O-sulfo-alpha-L-idopyranuronic acid", "C6 H10 O10 S")
+    second = ccd_lookup.classify_codes({"ZZZ"}, fetch_fn=lambda c: info, cache_path=cache)
+    assert second[0] == {"ZZZ"}

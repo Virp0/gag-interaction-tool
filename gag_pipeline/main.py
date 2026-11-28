@@ -10,7 +10,7 @@ from . import pdb_parser
 from . import gag_detector
 from . import bio_component_selector
 from . import neighbor_search
-from . import residue_contacts as residue_contacts_mod
+from . import residue_contacts
 from . import sequence_extractor
 from . import pdb_exporter
 from . import report_generator
@@ -49,7 +49,6 @@ def run_pipeline(
     )
 
     gag_res_keys = {(g.chain_id, g.res_seq, g.icode, g.res_name) for g in gag_molecules}
-    structure.gag_atoms = [a for g in gag_molecules for a in g.atoms]
     structure.ligand_atoms = [
         a for a in structure.ligand_atoms if a.res_key not in gag_res_keys
     ]
@@ -68,13 +67,13 @@ def run_pipeline(
         gag_molecules, relevant_protein_atoms, cutoff=cutoff
     )
 
-    res_contacts = residue_contacts_mod.generate_residue_contacts(atom_contacts)
+    res_contacts = residue_contacts.generate_residue_contacts(atom_contacts)
 
-    unit_protein_chain, unit_gag_chain = residue_contacts_mod.pick_functional_unit(res_contacts)
+    unit_protein_chain, unit_gag_chain = residue_contacts.pick_functional_unit(res_contacts)
     unit_contacts = [rc for rc in res_contacts
                      if unit_protein_chain is None
                      or (rc.protein_chain_id == unit_protein_chain and rc.gag_chain_id == unit_gag_chain)]
-    region_atoms = residue_contacts_mod.build_local_interaction_region(
+    region_atoms = residue_contacts.build_local_interaction_region(
         relevant_protein_atoms, gag_molecules, unit_contacts
     )
 
@@ -93,7 +92,7 @@ def run_pipeline(
                + (f", protein chain {unit_protein_chain} with GAG chain {unit_gag_chain}" if unit_protein_chain else ""),
     )
 
-    interacting_protein_residues = residue_contacts_mod.unique_interacting_protein_residues(
+    interacting_protein_residues = residue_contacts.unique_interacting_protein_residues(
         res_contacts
     )
     csv_path = os.path.join(out_dir, f"{resolved_pdb_id}_interactions.csv")

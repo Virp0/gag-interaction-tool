@@ -4,6 +4,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Set, Tuple
@@ -24,7 +25,8 @@ def run_plip(pdb_path: str, gag_molecules, timeout: int = 300) -> Optional[Dict[
         try:
             subprocess.run([exe, "-f", os.path.abspath(pdb_path), "-x", "-o", tmp],
                            check=True, capture_output=True, timeout=timeout)
-        except (subprocess.SubprocessError, OSError):
+        except (subprocess.SubprocessError, OSError) as e:
+            print(f"WARNING: PLIP failed on {pdb_path}: {e}", file=sys.stderr)
             return None
         xmls = glob.glob(os.path.join(tmp, "*.xml"))
         if not xmls:
@@ -32,7 +34,6 @@ def run_plip(pdb_path: str, gag_molecules, timeout: int = 300) -> Optional[Dict[
         root = ET.parse(xmls[0]).getroot()
     found: Dict[Residue, Set[str]] = {}
     for bs in root.iter("bindingsite"):
-
         members = {(bs.findtext("identifiers/chain"), bs.findtext("identifiers/position"))}
         for m in bs.iter("member"):
             members.add((m.findtext("chain") or m.get("chain"), m.findtext("position") or m.get("position")))

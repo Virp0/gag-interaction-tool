@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
 
 from .pdb_parser import Atom
-from .motif_analysis import BASIC_RESIDUES, _chain_runs, ResKey
+from .motif_analysis import BASIC_RESIDUES, chain_runs, ResKey
 
 ASSUMPTIONS = {
     "turn residue": "Gly, Pro, Asn, Ser, Asp or Thr, or any residue outside HELIX/SHEET records whose "
@@ -24,6 +24,7 @@ ASSUMPTIONS = {
 TURN_PATTERN = "TXXBXXTBXXXTBB"
 VWF_PATTERN = "XBBBXXBBBXXBBX"
 
+# C-alpha(i) to C-alpha(i+3) under 7 A is the usual definition of a beta-turn.
 TURN_CA_CUTOFF = 7.0
 TURN_FORMING_RESIDUES = {"GLY", "PRO", "ASN", "SER", "ASP", "THR"}
 TURN_PATTERN_BASIC = BASIC_RESIDUES | {"GLN"}
@@ -72,7 +73,7 @@ def _scan_pattern(runs_by_chain, pattern: str, kind: str,
 
 
 def scan_vwf_pattern(protein_atoms: List[Atom], runs_by_chain=None) -> List[ExtraMatch]:
-    return _scan_pattern(runs_by_chain or _chain_runs(protein_atoms), VWF_PATTERN, "vWF")
+    return _scan_pattern(runs_by_chain or chain_runs(protein_atoms), VWF_PATTERN, "vWF")
 
 
 def find_turn_residues(protein_atoms: List[Atom], ss_ranges: List[tuple]) -> Set[Tuple[str, int]]:
@@ -96,7 +97,7 @@ def find_turn_residues(protein_atoms: List[Atom], ss_ranges: List[tuple]) -> Set
 def scan_turn_pattern(protein_atoms: List[Atom], ss_ranges: List[tuple],
                       runs_by_chain=None) -> List[ExtraMatch]:
     turns = find_turn_residues(protein_atoms, ss_ranges)
-    return _scan_pattern(runs_by_chain or _chain_runs(protein_atoms), TURN_PATTERN, "TURN", turns)
+    return _scan_pattern(runs_by_chain or chain_runs(protein_atoms), TURN_PATTERN, "TURN", turns)
 
 
 def _basic_contact_geometry(protein_atoms: List[Atom], interacting: Set[ResKey]):
@@ -142,7 +143,7 @@ def scan_clamp_parallelogram(protein_atoms: List[Atom], contacting: Optional[Set
     for a in protein_atoms:
         if a.name != "CA" or a.alt_loc not in ("", "A"):
             continue
-        if a.res_name in ("LYS", "ARG") and True:
+        if a.res_name in ("LYS", "ARG"):
             ca[a.res_key] = a.coord
         elif a.res_name in ("ASP", "GLU"):
             acidic.append(a.coord)

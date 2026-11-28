@@ -4,11 +4,11 @@ import csv
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
+from .motif_analysis import BASIC_RESIDUES
 from .pdb_parser import Atom, group_atoms_by_residue
 from .sequence_extractor import SequenceBlock
 from .residue_contacts import ResidueContact
 
-BASIC_RESIDUES = {"LYS", "ARG", "HIS"}
 ACIDIC_RESIDUES = {"ASP", "GLU"}
 POLAR_RESIDUES = {"SER", "THR", "ASN", "GLN", "CYS", "TYR"}
 NONPOLAR_RESIDUES = {"ALA", "VAL", "LEU", "ILE", "MET", "PHE", "TRP", "PRO", "GLY"}
@@ -163,12 +163,6 @@ def format_composition_summary(summary: CompositionSummary, pdb_id: str = "") ->
     for res_name, count in sorted(summary.residue_type_counts.items(), key=lambda kv: -kv[1]):
         lines.append(f"  {res_name:<4} {count}")
     return "\n".join(lines) + "\n"
-
-
-def write_composition_summary(summary: CompositionSummary, out_path: str, pdb_id: str = "") -> str:
-    with open(out_path, "w") as fh:
-        fh.write(format_composition_summary(summary, pdb_id=pdb_id))
-    return out_path
 
 
 def compare_across_structures(payloads: Sequence[dict]) -> dict:

@@ -7,8 +7,6 @@ import urllib.error
 RCSB_PDB_URL = "https://files.rcsb.org/download/{pdb_id}.pdb"
 RCSB_CIF_URL = "https://files.rcsb.org/download/{pdb_id}.cif"
 
-RCSB_LEGACY_URL = "https://files.rcsb.org/download/{pdb_id}-pdb-bundle.zip"
-
 
 class DownloadError(RuntimeError):
     pass
@@ -29,7 +27,6 @@ def download_structure(pdb_id: str, out_dir: str, prefer_format: str = "pdb") ->
 
     os.makedirs(out_dir, exist_ok=True)
 
-    attempts = []
     if prefer_format == "pdb":
         attempts = [
             (RCSB_PDB_URL.format(pdb_id=pdb_id), os.path.join(out_dir, f"{pdb_id}.pdb")),
@@ -46,9 +43,8 @@ def download_structure(pdb_id: str, out_dir: str, prefer_format: str = "pdb") ->
         try:
             _fetch(url, dest)
             return dest
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError) as e:
             last_err = e
-            continue
 
     raise DownloadError(
         f"Could not download structure '{pdb_id}' in any supported format "

@@ -3,32 +3,36 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from typing import Callable, Dict, Optional, Set, Tuple
 
 CCD_URL_TEMPLATE = "https://data.rcsb.org/rest/v1/core/chemcomp/{code}"
 DEFAULT_CACHE_PATH = os.path.join(os.path.expanduser("~"), ".gag_pipeline_ccd_cache.json")
 
-_SULFATION_NAME_KEYWORDS = ("SULFO", "SULFAT", "SULPHO", "SULPHAT")
-_URONIC_AMINO_SUGAR_KEYWORDS = (
+SULFATION_KEYWORDS = ("SULFO", "SULFAT", "SULPHO", "SULPHAT")
+# GAG backbones are built from uronic acids (GlcA, IdoA) and amino sugars (GlcN, GalN),
+# so a saccharide with one of these in its CCD name is treated as GAG even if unsulfated.
+URONIC_AMINO_KEYWORDS = (
     "URONIC", "GLUCOSAMINE", "GALACTOSAMINE", "IDOPYRANURONIC",
     "GLUCOPYRANURONIC", "IDURONIC", "SULFAMIDO",
 )
-_SACCHARIDE_TYPE_MARKER = "SACCHARIDE"
+SULFUR_TOKEN_RE = re.compile(r"^S\d*$")
 
 
-_SULFUR_TOKEN_RE = re.compile(r"^S\d*$")
-
-
+@dataclass
 class ChemCompInfo:
-    __slots__ = ("code", "type", "name", "formula")
+    code: str
+    type_: str = ""
+    name: str = ""
+    formula: str = ""
 
-    def __init__(self, code: str, type_: str, name: str, formula: str):
-        self.code = code
-        self.type = type_ or ""
-        self.name = name or ""
-        self.formula = formula or ""
+    def __post_init__(self):
+        self.type_ = self.type_ or ""
+        self.name = self.name or ""
+        self.formula = self.formula or ""
 
 
 def _default_fetch(code: str, timeout: int = 10) -> Optional[ChemCompInfo]:
@@ -37,7 +41,8 @@ def _default_fetch(code: str, timeout: int = 10) -> Optional[ChemCompInfo]:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError):
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        print(f"WARNING: CCD lookup failed for {code.upper()}: {e}", file=sys.stderr)
         return None
 
     chem_comp = payload.get("chem_comp", {})
@@ -51,25 +56,17 @@ def _default_fetch(code: str, timeout: int = 10) -> Optional[ChemCompInfo]:
     )
 
 
-def _has_sulfation_evidence(info: ChemCompInfo) -> bool:
-    name_upper = info.name.upper()
-    if any(kw in name_upper for kw in _SULFATION_NAME_KEYWORDS):
+def is_sulfated(info: ChemCompInfo) -> bool:
+    if any(kw in info.name.upper() for kw in SULFATION_KEYWORDS):
         return True
-    for token in info.formula.split():
-        if _SULFUR_TOKEN_RE.match(token):
-            return True
-    return False
-
-
-def _has_uronic_or_amino_sugar_evidence(info: ChemCompInfo) -> bool:
-    name_upper = info.name.upper()
-    return any(kw in name_upper for kw in _URONIC_AMINO_SUGAR_KEYWORDS)
+    return any(SULFUR_TOKEN_RE.match(token) for token in info.formula.split())
 
 
 def classify_chem_comp(info: ChemCompInfo) -> str:
-    if _SACCHARIDE_TYPE_MARKER not in info.type.upper():
+    if "SACCHARIDE" not in info.type_.upper():
         return "not_gag"
-    if _has_sulfation_evidence(info) or _has_uronic_or_amino_sugar_evidence(info):
+    name = info.name.upper()
+    if is_sulfated(info) or any(kw in name for kw in URONIC_AMINO_KEYWORDS):
         return "unambiguous"
     return "ambiguous"
 
@@ -80,7 +77,8 @@ def _load_cache(cache_path: str) -> Dict[str, dict]:
     try:
         with open(cache_path, "r") as fh:
             return json.load(fh)
-    except (ValueError, OSError):
+    except (ValueError, OSError) as e:
+        print(f"WARNING: ignoring unreadable CCD cache {cache_path}: {e}", file=sys.stderr)
         return {}
 
 
@@ -90,8 +88,8 @@ def _save_cache(cache_path: str, cache: Dict[str, dict]) -> None:
     try:
         with open(cache_path, "w") as fh:
             json.dump(cache, fh, indent=2, sort_keys=True)
-    except OSError:
-        pass
+    except OSError as e:
+        print(f"WARNING: could not write CCD cache {cache_path}: {e}", file=sys.stderr)
 
 
 def classify_codes(
@@ -115,12 +113,12 @@ def classify_codes(
         else:
             info = fetch(code_upper)
             if info is None:
+                # Not cached, so a run made offline does not block the lookup on later runs.
                 entry = {"tier": "lookup_failed", "type": None, "name": None}
             else:
-                tier = classify_chem_comp(info)
-                entry = {"tier": tier, "type": info.type, "name": info.name}
-            cache[code_upper] = entry
-            cache_dirty = True
+                entry = {"tier": classify_chem_comp(info), "type": info.type_, "name": info.name}
+                cache[code_upper] = entry
+                cache_dirty = True
 
         classification_log[code_upper] = entry
         if entry["tier"] == "unambiguous":

@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import csv
 import math
+import os
 from collections import Counter
 from typing import Dict, List, Tuple
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 GAP = "-"
+# Plain match/mismatch/gap scores with no substitution matrix, so alignments of distant
+# homologs are approximate. Enough to line up basic stretches in related heparin-binding proteins.
 MATCH, MISMATCH, GAP_PEN = 2, -1, -2
+# A column counts as conserved basic when at least half the sequences have Lys or Arg there.
 KR_COLUMN_THRESHOLD = 0.5
 
 
@@ -119,15 +123,14 @@ def _score(pair: Tuple[str, str]) -> int:
 
 
 def align(seqs: List[Tuple[str, str]]) -> Tuple[List[Tuple[str, str]], bool]:
-    lengths = {len(s) for _, s in seqs}
-    if len(lengths) == 1 and any(GAP in s for _, s in seqs):
+    if already_aligned(seqs):
         return seqs, True
     return center_star_align(seqs), False
 
 
 def column_stats(aligned: List[Tuple[str, str]]) -> List[dict]:
     n_seq = len(aligned)
-    ref_name, ref_seq = aligned[0]
+    _, ref_seq = aligned[0]
     rows, ref_pos = [], 0
     for col in range(len(ref_seq)):
         residues = [s[col] for _, s in aligned]
@@ -257,6 +260,7 @@ def format_report(aligned, rows, already_aligned: bool) -> str:
     return "\n".join(L) + "\n"
 
 
+# Center-star alignment costs about n * L^2; the cap keeps a web request from running for minutes.
 MAX_ALIGNMENT_CELLS = 8_000_000
 
 
@@ -265,7 +269,6 @@ def already_aligned(seqs) -> bool:
 
 
 def run_msa(fasta_text: str, out_dir: str, prefix: str = "alignment") -> Dict:
-    import os
     os.makedirs(out_dir, exist_ok=True)
     seqs = parse_fasta_keep_gaps(fasta_text)
     longest = max(len(seq) for _name, seq in seqs)

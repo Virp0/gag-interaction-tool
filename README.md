@@ -4,6 +4,8 @@ Takes a PDB ID or a PDB file, finds the glycosaminoglycan (GAG) chains, lists th
 
 ## Install
 
+Tested on Python 3.12, 3.13 and 3.14.
+
 ```
 pip install -r requirements.txt
 ```
