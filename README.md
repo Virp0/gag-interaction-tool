@@ -74,15 +74,6 @@ Files with several MODEL blocks (NMR) are analyzed with model 1 only.
 
 A residue is a GAG sugar if its code is on the curated list, or, for ambiguous sugar codes (NAG, GAL, MAN and similar), if LINK records join it to a confirmed GAG residue. Codes on neither list are looked up in the RCSB Chemical Component Dictionary (needs network access to data.rcsb.org). The rules are heuristic and not benchmarked.
 
-## Limitations
-
-- Only model 1 of NMR files is analyzed.
-- All alternate locations of an atom are counted, so the atom-pair count can be higher than the number of atoms.
-- Modified residues in a fixed list (MSE, SEP, TPO, PTR, HYP and others) count as protein. Nucleic acids do not.
-- The viewer groups residues by chain and number, so two residues that differ only by insertion code are selected together. The tables and CSVs keep them apart.
-- Pattern statistics (precision and recall) have no published benchmark. Thresholds we chose ourselves are marked in the report.
-- Contacts across crystal symmetry mates are not included.
-
 ## Functional unit
 
 The viewer and the page counts use one functional unit: the protein chain with the most contacting residues and the GAG chain it touches most. Other chains in the file are crystal copies. The contact CSV, the report and the sequence table count every chain in the file. `<ID>_interaction_region.pdb` holds only the functional unit. Views: functional unit, interaction only, all chains.
@@ -98,8 +89,6 @@ B = Lys, Arg or His. X = any residue. Only consecutive residue numbers are match
 ### CPC clip motif (Torrent et al. 2012, PLoS ONE 7:e42692)
 
 One polar residue P (Asn, Gln, Ser, Thr or Tyr) and two cationic residues (Arg or Lys). C is the cation nearer P. Reference C-alpha distances: PC 6.0 +- 1.8, PC' 11.6 +- 1.6, CC' 11.4 +- 2.4 A. A triple matches when all three are within 2.0 SD (adjustable; the paper gives no formal cut-off). Only residues that already contact the GAG are used, and they may be on different chains. Side-chain centroid distances (paper: 6.0, 10.6, 10.7 A) are reported alongside.
-
-Not implemented: cell-penetrating-peptide sequence motifs (no detection rule has been supplied).
 
 ### Additional motifs
 
