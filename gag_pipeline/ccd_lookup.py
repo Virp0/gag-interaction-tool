@@ -13,8 +13,7 @@ CCD_URL_TEMPLATE = "https://data.rcsb.org/rest/v1/core/chemcomp/{code}"
 DEFAULT_CACHE_PATH = os.path.join(os.path.expanduser("~"), ".gag_pipeline_ccd_cache.json")
 
 SULFATION_KEYWORDS = ("SULFO", "SULFAT", "SULPHO", "SULPHAT")
-# GAG backbones are built from uronic acids (GlcA, IdoA) and amino sugars (GlcN, GalN),
-# so a saccharide with one of these in its CCD name is treated as GAG even if unsulfated.
+# Uronic acids and amino sugars make up GAG backbones, so these count as GAG even if unsulfated.
 URONIC_AMINO_KEYWORDS = (
     "URONIC", "GLUCOSAMINE", "GALACTOSAMINE", "IDOPYRANURONIC",
     "GLUCOPYRANURONIC", "IDURONIC", "SULFAMIDO",
@@ -113,7 +112,6 @@ def classify_codes(
         else:
             info = fetch(code_upper)
             if info is None:
-                # Not cached, so a run made offline does not block the lookup on later runs.
                 entry = {"tier": "lookup_failed", "type": None, "name": None}
             else:
                 entry = {"tier": classify_chem_comp(info), "type": info.type_, "name": info.name}

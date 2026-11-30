@@ -8,6 +8,7 @@ from gag_pipeline import pdb_parser, gag_detector, bio_component_selector
 from gag_pipeline import neighbor_search
 from gag_pipeline import sequence_extractor
 from gag_pipeline.main import run_pipeline
+from pathlib import Path
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 TEST_PDB = os.path.join(TEST_DIR, "TEST1.pdb")
@@ -86,7 +87,7 @@ def test_end_to_end_pipeline(tmp_path):
 
 def test_no_gag_structure_does_not_crash(tmp_path):
 
-    lines = open(TEST_PDB).readlines()
+    lines = Path(TEST_PDB).read_text().splitlines(True)
     filtered = [
         l for l in lines
         if not (l.startswith("HETATM") and l[17:20].strip() in ("IDS", "SGN"))
@@ -300,7 +301,7 @@ def test_composition_summary_categorizes_ser_arg_correctly(tmp_path):
 
     assert "residue_composition_summary" not in result["output_filenames"]
     path = os.path.join(out_dir, result["output_filenames"]["report"])
-    text = open(path).read()
+    text = Path(path).read_text()
     assert "RESIDUE COMPOSITION SUMMARY" in text
     assert "Chain A" in text
 
@@ -538,7 +539,7 @@ def test_motif_report_file_written_by_pipeline(tmp_path):
     assert "report" in result["output_filenames"]
     path = os.path.join(out_dir, result["output_filenames"]["report"])
     assert os.path.exists(path)
-    text = open(path).read()
+    text = Path(path).read_text()
     assert "GAG-BINDING MOTIF ANALYSIS" in text
     assert "SUMMARY" in text
     assert "Cardin" in text
@@ -551,7 +552,7 @@ DBREF_LINE = "DBREF  1QFC A    1   306  UNP    P29288   PPA5_RAT        22    32
 
 def test_dbref_parsed_and_mapped_to_uniprot(tmp_path):
     f = tmp_path / "d.pdb"
-    f.write_text(DBREF_LINE + "\n" + open(TEST_PDB).read())
+    f.write_text(DBREF_LINE + "\n" + Path(TEST_PDB).read_text())
     s = pdb_parser.parse_pdb(str(f))
     assert len(s.dbrefs) == 1
     assert map_to_uniprot(s.dbrefs, "A", 1) == ("P29288", 22)
@@ -561,7 +562,7 @@ def test_dbref_parsed_and_mapped_to_uniprot(tmp_path):
 
 
 def _two_model_file(tmp_path):
-    lines = open(TEST_PDB).read().splitlines()
+    lines = Path(TEST_PDB).read_text().splitlines()
     atoms = [l for l in lines if l.startswith(("ATOM", "HETATM", "TER"))]
     head = [l for l in lines if not l.startswith(("ATOM", "HETATM", "TER", "END"))]
     text = "\n".join(
@@ -586,7 +587,7 @@ def test_multi_model_pipeline_matches_single_model_and_notes_it(tmp_path):
     assert len(multi["atom_contacts"]) == len(single["atom_contacts"])
     assert {(r.protein_chain_id, r.protein_res_seq) for r in multi["residue_contacts"]} == \
            {(r.protein_chain_id, r.protein_res_seq) for r in single["residue_contacts"]}
-    text = open(os.path.join(str(tmp_path / "m"), multi["output_filenames"]["report"])).read()
+    text = Path(os.path.join(str(tmp_path / "m"), multi["output_filenames"]["report"])).read_text()
     assert "NMR ensemble" in text and "Only model 1" in text
 
 
@@ -625,7 +626,7 @@ def test_consensus_different_uniprot_proteins_not_compared(tmp_path):
 
 def test_json_summary_contains_uniprot_fields(tmp_path):
     f = tmp_path / "d.pdb"
-    f.write_text(DBREF_LINE.replace("1QFC A", "TEST A") + "\n" + open(TEST_PDB).read())
+    f.write_text(DBREF_LINE.replace("1QFC A", "TEST A") + "\n" + Path(TEST_PDB).read_text())
     r = run_pipeline("T", str(tmp_path / "o"), 3.5, local_file=str(f), auto_classify=False)
     rc = r["summary"]["residue_contacts"][0]
     assert rc["protein_uniprot"] == "P29288"
@@ -726,7 +727,7 @@ def test_cpc_overlap_and_report_text():
 def test_pipeline_motif_report_has_cpc_section(tmp_path):
     out_dir = str(tmp_path / "out")
     r = run_pipeline("TEST1", out_dir, 3.5, local_file=TEST_PDB, auto_classify=False)
-    text = open(os.path.join(out_dir, r["output_filenames"]["report"])).read()
+    text = Path(os.path.join(out_dir, r["output_filenames"]["report"])).read_text()
     assert "CPC CLIP MOTIF" in text
     assert "cpc_matches" in r
 
@@ -738,7 +739,7 @@ import xml.etree.ElementTree as ET
 def test_documentation_file_contains_run_numbers_and_explanations(tmp_path):
     out_dir = str(tmp_path / "out")
     r = run_pipeline("TEST1", out_dir, 3.5, local_file=TEST_PDB, auto_classify=False)
-    text = open(os.path.join(out_dir, r["output_filenames"]["documentation"])).read()
+    text = Path(os.path.join(out_dir, r["output_filenames"]["documentation"])).read_text()
     n_atoms, n_res, n_pairs = len(r["atom_contacts"]), len({(c.protein_chain_id, c.protein_res_seq) for c in r["residue_contacts"]}), len(r["residue_contacts"])
     assert f"{n_atoms} GAG-protein atom pairs" in text
     assert f"{n_res} distinct" in text and f"{n_pairs} protein-residue" in text
@@ -757,13 +758,13 @@ def test_captions_explain_cutoff_choice():
 
 
 def test_captions_for_structure_without_gag_say_so(tmp_path):
-    lines = open(TEST_PDB).readlines()
+    lines = Path(TEST_PDB).read_text().splitlines(True)
     keep = [l for l in lines if not (l.startswith("HETATM") and l[17:20].strip() in ("IDS", "SGN"))]
     p = tmp_path / "nogag.pdb"
     p.write_text("".join(keep))
     out_dir = str(tmp_path / "out")
     r = run_pipeline("N", out_dir, 3.5, local_file=str(p), auto_classify=False)
-    text = open(os.path.join(out_dir, r["output_filenames"]["documentation"])).read()
+    text = Path(os.path.join(out_dir, r["output_filenames"]["documentation"])).read_text()
     assert "No glycosaminoglycan (GAG) residue was detected" in text
     assert "FIGURE 1" not in text and "TABLE 1" not in text
     assert "3.2" in text
@@ -783,7 +784,7 @@ def test_workflow_svg_is_valid_and_has_every_step(tmp_path):
 def test_summary_lists_every_output_file(tmp_path):
     out_dir = str(tmp_path / "out")
     r = run_pipeline("TEST1", out_dir, 3.5, local_file=TEST_PDB, auto_classify=False)
-    summary = open(os.path.join(out_dir, r["output_filenames"]["report"])).read()
+    summary = Path(os.path.join(out_dir, r["output_filenames"]["report"])).read_text()
     for label, fname in r["output_filenames"].items():
         assert fname in summary, f"{label} ({fname}) missing from the report's output list"
     assert "gag_pipeline_workflow.svg" in summary and "_documentation.txt" in summary

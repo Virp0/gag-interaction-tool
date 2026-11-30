@@ -88,7 +88,7 @@ def check_sequence_consistency(
 
     full_struct_lookup: Dict[Tuple[str, int], str] = {
         (chain_id, res_seq): res_name
-        for (chain_id, res_seq, icode, res_name) in residue_groups.keys()
+        for (chain_id, res_seq, icode, res_name) in residue_groups
     }
 
     for block in sequence_blocks:

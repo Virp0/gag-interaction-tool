@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("flask")
 from gag_pipeline import residue_contacts
 from gag_pipeline.web import app as webapp
+from pathlib import Path
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 TEST_PDB = os.path.join(TEST_DIR, "TEST1.pdb")
@@ -19,7 +20,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("GAG_JOBS_DIR", str(tmp_path / "jobs"))
     cache = tmp_path / "cache"
     cache.mkdir()
-    (cache / "1TST.pdb").write_bytes(open(TEST_PDB, "rb").read())
+    (cache / "1TST.pdb").write_bytes(Path(TEST_PDB).read_bytes())
     monkeypatch.setenv("GAG_PDB_CACHE", str(cache))
     webapp.app.config["TESTING"] = True
     return webapp.app.test_client()

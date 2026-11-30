@@ -22,7 +22,7 @@ def best_chain_hits(contacts, wanted):
         by_chain.setdefault(chain, set()).add(num)
     if not wanted or not by_chain:
         return None, None, []
-    chain = max(by_chain, key=lambda c: len(by_chain[c] & set(wanted)))
+    chain = max(sorted(by_chain), key=lambda c: len(by_chain[c] & set(wanted)))
     hit = sorted(by_chain[chain] & set(wanted))
     return chain, len(hit) / len(wanted), hit
 

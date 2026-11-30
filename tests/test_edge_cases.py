@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gag_pipeline.main import run_pipeline
 from gag_pipeline.web import app as webapp
+from pathlib import Path
 
 
 def atom_line(serial, name, res, chain, resseq, x, y, z, record="ATOM", icode=" ", alt=" ", element=None):
@@ -210,7 +211,7 @@ def test_interaction_pdb_holds_only_the_functional_unit(tmp_path):
              + residue(20, "LYS", "C", 5, 50, 0, 0) + sugar(30, "D", 1, 52.0, 2.0, 0.0)
              + residue(40, "ARG", "C", 6, 50, 4, 0))
     r = run(tmp_path, lines)
-    text = open(os.path.join(str(tmp_path / "out"), r["output_filenames"]["interaction_region_pdb"])).read()
+    text = Path(os.path.join(str(tmp_path / "out"), r["output_filenames"]["interaction_region_pdb"])).read_text()
     chains = {l[21] for l in text.splitlines() if l.startswith(("ATOM", "HETATM"))}
     assert chains in ({"C", "D"}, {"A", "B"}) and len(chains) == 2
 

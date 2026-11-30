@@ -39,8 +39,7 @@ _SYNTHETIC_HEPARIN_ANALOG_CODES = {
 UNAMBIGUOUS_GAG_CODES = _NATURAL_GAG_CODES | _SYNTHETIC_HEPARIN_ANALOG_CODES
 
 
-# Common in N-/O-glycans as well as GAGs, so these only count as GAG when linked to a
-# confirmed GAG residue (see detect_gag_molecules); otherwise antibody N-glycans would be flagged.
+# Also found in N-/O-glycans, so these count as GAG only when linked to a confirmed GAG residue.
 AMBIGUOUS_SUGAR_CODES = {"NAG", "NGA", "GAL", "GLC", "BGC", "MAN", "FUC", "SIA", "XYS"}
 
 
@@ -85,7 +84,7 @@ def _hetatm_hetatm_link_graph(links: List[Link], hetatm_res_keys: Set[tuple]) ->
 
 def detect_gag_molecules(
     hetatm_atoms: List[Atom],
-    links: List[Link] = None,
+    links: Optional[List[Link]] = None,
     auto_classify: bool = True,
     ccd_fetch_fn: Optional[Callable] = None,
     ccd_cache_path: Optional[str] = ccd_lookup.DEFAULT_CACHE_PATH,

@@ -11,9 +11,7 @@ from .sequence_extractor import THREE_TO_ONE
 BASIC_RESIDUES = {"LYS", "ARG", "HIS"}
 
 
-# Positions are 0-indexed. CW-6 is the XBBXBX consensus of Cardin & Weintraub (1989).
-# CW-8 is deliberately looser than their XBBBXXBX: only positions 2 and 6 must be basic,
-# plus at least one of 1 or 3, so partly substituted heparin-binding sites are not missed.
+# 0-indexed. CW-6 is XBBXBX (Cardin & Weintraub 1989); CW-8 is a looser form of XBBBXXBX.
 CARDIN_WEINTRAUB_MOTIFS: Dict[str, dict] = {
     "CW-6": {"length": 6, "required": {1, 2, 4}, "any_of": []},
     "CW-8": {"length": 8, "required": {2, 6}, "any_of": [{1, 3}]},
@@ -23,8 +21,7 @@ MOTIF_LABELS = {
     "CW-8": "[-X-B-B-B-X-X-B-X-]",
 }
 
-# Project heuristic, not from a paper: 3 or more Lys/Arg/His in any 7-residue window
-# flags basic patches that the strict motifs miss, e.g. the vWF heparin peptide.
+# Project heuristic, not from a paper: finds basic patches the strict motifs miss.
 CLUSTER_WINDOW = 7
 CLUSTER_MIN_BASIC = 3
 
@@ -51,7 +48,7 @@ class ClusterMatch:
 
 def chain_runs(protein_atoms: List[Atom]) -> Dict[str, List[List[Tuple[int, str, str]]]]:
     residues: Dict[str, Dict[Tuple[int, str], str]] = {}
-    for (chain_id, res_seq, icode, res_name) in group_atoms_by_residue(protein_atoms).keys():
+    for (chain_id, res_seq, icode, res_name) in group_atoms_by_residue(protein_atoms):
         residues.setdefault(chain_id, {})[(res_seq, icode)] = res_name
 
     runs: Dict[str, List[List[Tuple[int, str, str]]]] = {}
@@ -134,8 +131,7 @@ def scan_basic_residue_clusters(
 CPC_CATIONIC = {"ARG", "LYS"}
 CPC_POLAR = {"ASN", "GLN", "SER", "THR", "TYR"}
 
-# (mean, SD) in Angstrom for the PC, PC' and CC' distances (P = polar residue, C = cation)
-# of the cationic-polar-cationic clip, from Torrent et al. 2012; the second table uses side-chain atoms.
+# (mean, SD) in Angstrom of the CPC clip distances, Torrent et al. 2012.
 CPC_REF_CA = {"PC": (6.0, 1.8), "PC'": (11.6, 1.6), "CC'": (11.4, 2.4)}
 CPC_REF_SC = {"PC": (6.0, 1.9), "PC'": (10.6, 1.8), "CC'": (10.7, 2.0)}
 CPC_SD_TOLERANCE = 2.0

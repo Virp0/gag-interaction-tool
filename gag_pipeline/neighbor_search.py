@@ -8,8 +8,7 @@ from .pdb_parser import Atom
 from .gag_detector import GAGMolecule
 from scipy.spatial import cKDTree
 
-# Direct H-bond/salt-bridge range. Looser cutoffs such as 4.5 A are rejected on purpose
-# because they count non-specific van der Waals neighbours as interactions.
+# H-bond range only; 4.5 A is rejected on purpose because it counts non-specific neighbours.
 DEFAULT_CUTOFF = 3.5
 
 

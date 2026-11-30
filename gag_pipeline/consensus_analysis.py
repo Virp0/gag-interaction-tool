@@ -29,7 +29,7 @@ def _residue_category(res_name: str) -> str:
 def _protein_residue_name_lookup(protein_atoms: List[Atom]) -> Dict[tuple, str]:
     return {
         (chain_id, res_seq): res_name
-        for (chain_id, res_seq, icode, res_name) in group_atoms_by_residue(protein_atoms).keys()
+        for (chain_id, res_seq, icode, res_name) in group_atoms_by_residue(protein_atoms)
     }
 
 

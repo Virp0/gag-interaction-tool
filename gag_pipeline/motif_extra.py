@@ -24,7 +24,6 @@ ASSUMPTIONS = {
 TURN_PATTERN = "TXXBXXTBXXXTBB"
 VWF_PATTERN = "XBBBXXBBBXXBBX"
 
-# C-alpha(i) to C-alpha(i+3) under 7 A is the usual definition of a beta-turn.
 TURN_CA_CUTOFF = 7.0
 TURN_FORMING_RESIDUES = {"GLY", "PRO", "ASN", "SER", "ASP", "THR"}
 TURN_PATTERN_BASIC = BASIC_RESIDUES | {"GLN"}

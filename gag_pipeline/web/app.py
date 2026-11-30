@@ -299,7 +299,9 @@ def analyze():
                     return fail("Upload a .pdb file.")
                 local = os.path.join(out, "uploaded_input.pdb")
                 f.save(local)
-                if "ATOM" not in open(local, errors="replace").read():
+                with open(local, errors="replace") as fh:
+                    has_atoms = "ATOM" in fh.read()
+                if not has_atoms:
                     return fail("That file has no ATOM records \u2014 is it a PDB file?")
             _structure_job(pdb_id, local, cutoff, out)
             return redirect(url_for("result", job_id=job_id))

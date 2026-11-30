@@ -8,10 +8,7 @@ from typing import Dict, List, Tuple
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 GAP = "-"
-# Plain match/mismatch/gap scores with no substitution matrix, so alignments of distant
-# homologs are approximate. Enough to line up basic stretches in related heparin-binding proteins.
 MATCH, MISMATCH, GAP_PEN = 2, -1, -2
-# A column counts as conserved basic when at least half the sequences have Lys or Arg there.
 KR_COLUMN_THRESHOLD = 0.5
 
 
@@ -260,7 +257,6 @@ def format_report(aligned, rows, already_aligned: bool) -> str:
     return "\n".join(L) + "\n"
 
 
-# Center-star alignment costs about n * L^2; the cap keeps a web request from running for minutes.
 MAX_ALIGNMENT_CELLS = 8_000_000
 
 

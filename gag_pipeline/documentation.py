@@ -13,8 +13,7 @@ CUTOFF_RATIONALE = (
     "2012, PLoS ONE 7:e42692, used 3.5 A for hydrogen bonds and 4.5 A for "
     "electrostatic interactions); they also count contacts that are not "
     "hydrogen bonds and therefore inflate the number of interacting atoms and "
-    "residues, so 4.5 A is deliberately not allowed. "
-    "[Citation for the 3.2 A experimental value to be added by the author.]"
+    "residues, so 4.5 A is deliberately not allowed."
 )
 
 

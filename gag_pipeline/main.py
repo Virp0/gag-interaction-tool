@@ -4,6 +4,7 @@ import argparse
 import os
 import shutil
 import sys
+from typing import Optional
 
 from . import pdb_downloader
 from . import pdb_parser
@@ -21,7 +22,7 @@ from . import documentation
 
 
 def run_pipeline(
-    pdb_id: str, out_dir: str, cutoff: float = 3.5, local_file: str = None,
+    pdb_id: str, out_dir: str, cutoff: float = 3.5, local_file: Optional[str] = None,
     auto_classify: bool = True, include_documentation: bool = True,
     run_plip: bool = False,
 ) -> dict:

@@ -2,6 +2,7 @@ import os, sys, xml.dom.minidom
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 from gag_pipeline import msa_consensus as m
+from pathlib import Path
 
 
 def test_alignment_preserves_sequences_and_equal_length():
@@ -40,8 +41,8 @@ def test_run_msa_writes_files_and_valid_svg(tmp_path):
     res = m.run_msa(fasta, str(tmp_path))
     for f in res["files"].values():
         assert os.path.getsize(f) > 0
-    xml.dom.minidom.parseString(open(res["files"]["logo_svg"]).read())
-    assert "K/R" in open(res["files"]["report"]).read()
+    xml.dom.minidom.parseString(Path(res["files"]["logo_svg"]).read_text())
+    assert "K/R" in Path(res["files"]["report"]).read_text()
     assert res["consensus"].startswith("MKR")
 
 
